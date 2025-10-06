@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Siswa Online - SMAN 1 Dramaga</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Import Font Pengganti -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* Menggunakan font Playfair Display sebagai pengganti karena Bugaki tidak tersedia di Google Fonts */
+        body {
+            font-family: 'Playfair Display', serif;
+            font-weight: bold;
+        }
+        .modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+        .modal-container {
+            transition: transform 0.3s ease;
+        }
+        .admin-controls, .admin-actions {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pink-200 to-blue-300 min-h-screen">
+
+    <!-- Layar Pemilihan Peran -->
+    <div id="role-selection" class="flex flex-col items-center justify-center min-h-screen p-4">
+        
+        <div class="text-center mb-12 bg-gradient-to-r from-pink-600 to-blue-600 p-8 sm:p-10 rounded-xl shadow-lg">
+            <h1 class="text-2xl sm:text-3xl font-bold text-white">SELAMAT DATANG ! !</h1>
+            <p class="text-xl sm:text-2xl text-white mt-2">ABSENSI ONLINE</p>
+            <p class="text-lg sm:text-xl text-gray-200 mt-2">SMAN 1 DRAMAGA</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 w-full max-w-md md:max-w-2xl">
+            <button id="role-siswa-btn" class="bg-gradient-to-r from-pink-600 to-blue-600 text-white font-bold p-6 rounded-lg text-lg sm:text-xl transition transform hover:scale-105 shadow-lg flex flex-col items-center justify-center">
+                <svg class="w-12 h-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                <span>Masuk sebagai Siswa</span>
+            </button>
+            <button id="role-admin-btn" class="bg-gradient-to-r from-pink-600 to-blue-600 text-white font-bold p-6 rounded-lg text-lg sm:text-xl transition transform hover:scale-105 shadow-lg flex flex-col items-center justify-center">
+                 <svg class="w-12 h-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Masuk sebagai Admin</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Konten Aplikasi Utama (Awalnya tersembunyi) -->
+    <div id="main-app" class="hidden py-10">
+        <!-- Tombol Ganti Peran -->
+        <div class="fixed top-4 right-4 z-20">
+            <button id="switch-role-btn" class="bg-gray-800 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-700 transition">Ganti Peran</button>
+        </div>
+
+        <div class="w-full max-w-4xl mx-auto flex flex-col lg:flex-row gap-8 px-4">
+            <!-- Kolom Form Absensi (Hanya untuk Siswa) -->
+            <div id="attendance-column" class="w-full lg:w-1/3 bg-white rounded-xl shadow-lg p-8 h-fit">
+                <div class="text-center mb-8">
+                    <h1 class="text-2xl font-bold text-stone-800">ABSENSI SISWA</h1>
+                </div>
+                <form id="attendance-form" class="space-y-6">
+                    <div>
+                        <label for="student-name" class="block text-sm font-medium text-stone-700 mb-1">Nama Lengkap</label>
+                        <input type="text" id="student-name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-pink-500 focus:border-pink-500" placeholder="Masukkan nama lengkap">
+                    </div>
+                    <div>
+                        <label for="student-class" class="block text-sm font-medium text-stone-700 mb-1">Pilih Kelas</label>
+                        <select id="student-class" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-pink-500 focus:border-pink-500 bg-white">
+                            <option value="" disabled selected>-- Pilih kelas --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-2">Status Kehadiran</label>
+                        <div class="flex items-center space-x-4 text-stone-700">
+                            <div class="flex items-center"><input id="hadir" name="status" type="radio" value="Hadir" required class="h-4 w-4 text-pink-600"><label for="hadir" class="ml-2">Hadir</label></div>
+                            <div class="flex items-center"><input id="sakit" name="status" type="radio" value="Sakit" class="h-4 w-4 text-pink-600"><label for="sakit" class="ml-2">Sakit</label></div>
+                            <div class="flex items-center"><input id="izin" name="status" type="radio" value="Izin" class="h-4 w-4 text-pink-600"><label for="izin" class="ml-2">Izin</label></div>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full bg-pink-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-pink-700 transition">Kirim Absensi</button>
+                    </div>
+                </form>
+                <div id="notification" class="hidden mt-6 p-4 rounded-lg text-center font-medium"></div>
+            </div>
+
+            <!-- Kolom Rekap Absensi -->
+            <div id="recap-column" class="w-full lg:w-2/3 bg-white rounded-xl shadow-lg p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-stone-800">Rekap Absensi Hari Ini</h2>
+                    <div class="admin-controls space-x-2">
+                        <button id="export-csv" class="bg-green-500 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-green-600">Ekspor CSV</button>
+                        <button id="clear-recap" class="bg-red-500 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-red-600">Hapus Rekap</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-stone-600">
+                        <thead class="text-xs text-stone-700 uppercase bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3">No.</th>
+                                <th scope="col" class="px-6 py-3">Nama</th>
+                                <th scope="col" class="px-6 py-3">Kelas</th>
+                                <th scope="col" class="px-6 py-3">Status</th>
+                                <th scope="col" class="px-6 py-3">Waktu</th>
+                                <th scope="col" class="px-6 py-3 admin-controls">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recap-table-body"></tbody>
+                    </table>
+                    <p id="no-data-message" class="text-center text-stone-600 py-8">Belum ada data absensi.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Login Admin -->
+    <div id="admin-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden">
+        <div class="modal-container bg-white w-full max-w-sm rounded-lg shadow-xl p-6">
+            <h3 class="text-xl font-bold text-center mb-4 text-stone-800">Login Admin</h3>
+            <p id="modal-error" class="text-red-500 text-center text-sm mb-4"></p>
+            <form id="admin-login-form">
+                <div class="mb-4">
+                    <label for="password" class="block text-sm font-medium text-stone-700 mb-1">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-2 border rounded-lg focus:ring-pink-500" required>
+                </div>
+                <div class="flex items-center justify-between">
+                    <button type="button" id="close-modal-btn" class="bg-gray-200 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Batal</button>
+                    <button type="submit" class="bg-pink-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-pink-700">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const attendanceColumn = document.getElementById('attendance-column');
+            const recapColumn = document.getElementById('recap-column');
+
+            const classSelect = document.getElementById('student-class');
+            const form = document.getElementById('attendance-form');
+            const notification = document.getElementById('notification');
+            const recapTableBody = document.getElementById('recap-table-body');
+            const noDataMessage = document.getElementById('no-data-message');
+            const clearButton = document.getElementById('clear-recap');
+            const exportButton = document.getElementById('export-csv');
+
+            const roleSelectionScreen = document.getElementById('role-selection');
+            const mainAppScreen = document.getElementById('main-app');
+            const roleSiswaBtn = document.getElementById('role-siswa-btn');
+            const roleAdminBtn = document.getElementById('role-admin-btn');
+            const switchRoleBtn = document.getElementById('switch-role-btn');
+
+            const adminModal = document.getElementById('admin-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const adminLoginForm = document.getElementById('admin-login-form');
+            const modalError = document.getElementById('modal-error');
+            const adminControls = document.querySelectorAll('.admin-controls');
+            
+            let isAdminLoggedIn = false;
+            const ADMIN_PASSWORD = "191919";
+
+            function populateClasses() {
+                const grades = [10, 11, 12];
+                const classLetters = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 + i));
+                grades.forEach(grade => {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = `Kelas ${grade}`;
+                    classLetters.forEach(letter => {
+                        const option = document.createElement('option');
+                        const className = `${grade} ${letter}`;
+                        option.value = className;
+                        option.textContent = className;
+                        optgroup.appendChild(option);
+                    });
+                    classSelect.appendChild(optgroup);
+                });
+            }
+
+            function loadRecap() {
+                const attendanceData = JSON.parse(localStorage.getItem('attendanceData')) || [];
+                recapTableBody.innerHTML = ''; 
+
+                if (attendanceData.length === 0) {
+                    noDataMessage.style.display = 'block';
+                } else {
+                    noDataMessage.style.display = 'none';
+                    attendanceData.forEach((data, index) => {
+                        const row = document.createElement('tr');
+                        row.className = 'bg-white border-b';
+                        const statusColor = data.status === 'Hadir' ? 'text-green-600' : (data.status === 'Sakit' ? 'text-yellow-600' : 'text-pink-600');
+                        
+                        let adminActionsHTML = isAdminLoggedIn ? `<td class="px-6 py-4 admin-actions space-x-2"><button onclick="editEntry(${index})" class="text-blue-600 hover:underline">Edit</button><button onclick="deleteEntry(${index})" class="text-red-600 hover:underline">Hapus</button></td>` : '';
+
+                        row.innerHTML = `<td class="px-6 py-4">${index + 1}</td><td class="px-6 py-4 font-medium text-stone-900">${data.name}</td><td class="px-6 py-4">${data.class}</td><td class="px-6 py-4 font-semibold ${statusColor}">${data.status}</td><td class="px-6 py-4">${data.timestamp}</td>${adminActionsHTML}`;
+                        recapTableBody.appendChild(row);
+                    });
+                    if (isAdminLoggedIn) {
+                        document.querySelectorAll('.admin-actions').forEach(el => el.style.display = 'table-cell');
+                    }
+                }
+            }
+            
+            function showNotification(message, isSuccess) {
+                notification.textContent = message;
+                notification.className = `p-4 rounded-lg text-center font-medium mt-6 ${isSuccess ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+                setTimeout(() => { notification.className = 'hidden'; }, 4000);
+            }
+
+            function setAdminView(isLoggedIn) {
+                isAdminLoggedIn = isLoggedIn;
+                adminControls.forEach(el => {
+                    el.style.display = isLoggedIn ? 'flex' : 'none';
+                });
+
+                if (isLoggedIn) {
+                    // Tampilan Admin: Sembunyikan form, lebarkan tabel rekap
+                    attendanceColumn.style.display = 'none';
+                    recapColumn.classList.remove('lg:w-2/3');
+                    recapColumn.classList.add('lg:w-full');
+                } else {
+                    // Tampilan Siswa: Tampilkan form, kembalikan lebar tabel rekap
+                    attendanceColumn.style.display = 'block';
+                    recapColumn.classList.remove('lg:w-full');
+                    recapColumn.classList.add('lg:w-2/3');
+                }
+
+                loadRecap();
+            }
+
+            roleSiswaBtn.addEventListener('click', () => {
+                roleSelectionScreen.classList.add('hidden');
+                mainAppScreen.classList.remove('hidden');
+                setAdminView(false);
+            });
+
+            roleAdminBtn.addEventListener('click', () => {
+                // Tunda login modal agar tidak langsung muncul di belakang layar utama
+                roleSelectionScreen.classList.add('hidden');
+                adminModal.classList.remove('hidden');
+            });
+
+            switchRoleBtn.addEventListener('click', () => {
+                mainAppScreen.classList.add('hidden');
+                roleSelectionScreen.classList.remove('hidden');
+                setAdminView(false); // Reset ke tampilan siswa saat kembali
+            });
+
+            closeModalBtn.addEventListener('click', () => {
+                adminModal.classList.add('hidden');
+                roleSelectionScreen.classList.remove('hidden');
+                modalError.textContent = '';
+            });
+            
+            adminLoginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const password = document.getElementById('password').value;
+                if (password === ADMIN_PASSWORD) {
+                    adminModal.classList.add('hidden');
+                    mainAppScreen.classList.remove('hidden');
+                    setAdminView(true);
+                    document.getElementById('password').value = '';
+                    modalError.textContent = '';
+                } else {
+                    modalError.textContent = 'Password salah!';
+                }
+            });
+            
+            form.addEventListener('submit', function(event) {
+                event.preventDefault();
+                const studentName = document.getElementById('student-name').value.trim();
+                const studentClass = document.getElementById('student-class').value;
+                const attendanceStatus = document.querySelector('input[name="status"]:checked');
+                
+                if (!studentName || !studentClass || !attendanceStatus) {
+                    showNotification('Harap lengkapi semua kolom!', false);
+                    return;
+                }
+                
+                const attendanceData = JSON.parse(localStorage.getItem('attendanceData')) || [];
+                const newEntry = {
+                    name: studentName,
+                    class: studentClass,
+                    status: attendanceStatus.value,
+                    timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute:'2-digit' })
+                };
+                attendanceData.push(newEntry);
+                localStorage.setItem('attendanceData', JSON.stringify(attendanceData));
+                
+                loadRecap();
+                showNotification(`Terima kasih, ${studentName}! Kehadiran Anda telah dicatat.`, true);
+                form.reset();
+            });
+            
+            window.editEntry = function(index) {
+                const attendanceData = JSON.parse(localStorage.getItem('attendanceData'));
+                const entry = attendanceData[index];
+                const newName = prompt("Edit Nama:", entry.name);
+                const newClass = prompt("Edit Kelas:", entry.class);
+                const newStatus = prompt("Edit Status (Hadir/Sakit/Izin):", entry.status);
+                if (newName !== null && newClass !== null && newStatus !== null) {
+                    attendanceData[index] = { ...entry, name: newName.trim(), class: newClass.trim(), status: newStatus.trim() };
+                    localStorage.setItem('attendanceData', JSON.stringify(attendanceData));
+                    loadRecap();
+                }
+            };
+            window.deleteEntry = function(index) {
+                if (confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+                    const attendanceData = JSON.parse(localStorage.getItem('attendanceData'));
+                    attendanceData.splice(index, 1);
+                    localStorage.setItem('attendanceData', JSON.stringify(attendanceData));
+                    loadRecap();
+                }
+            };
+             clearButton.addEventListener('click', function() {
+                if (confirm('PERINGATAN: Anda akan menghapus SEMUA data rekap. Aksi ini tidak bisa dibatalkan. Lanjutkan?')) {
+                    localStorage.removeItem('attendanceData');
+                    loadRecap();
+                }
+            });
+            exportButton.addEventListener('click', () => {
+                const attendanceData = JSON.parse(localStorage.getItem('attendanceData')) || [];
+                if (attendanceData.length === 0) {
+                    alert('Tidak ada data untuk diekspor.');
+                    return;
+                }
+                // Menggunakan titik koma (;) sebagai pemisah agar lebih kompatibel dengan Excel di Indonesia
+                // \uFEFF adalah BOM (Byte Order Mark) untuk memastikan encoding UTF-8 terbaca dengan benar
+                let csvContent = "data:text/csv;charset=utf-8,\uFEFFNo;Nama;Kelas;Status;Waktu\n";
+                attendanceData.forEach((row, index) => {
+                    csvContent += `${index + 1};"${row.name}";"${row.class}";"${row.status}";"${row.timestamp}"\n`;
+                });
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `rekap_absensi_${new Date().toISOString().slice(0,10)}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+
+            populateClasses();
+            loadRecap();
+
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
